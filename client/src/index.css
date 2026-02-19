@@ -1,0 +1,77 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Playfair Display', serif;
+
+  /* Professional, Neutral, Premium Palette */
+  --background: 210 20% 98%;
+  --foreground: 220 15% 15%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 220 15% 15%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 15% 15%;
+
+  /* Navy Blue Primary - Trustworthy & Professional */
+  --primary: 220 50% 20%;
+  --primary-foreground: 210 40% 98%;
+
+  /* Soft Gray Secondary */
+  --secondary: 210 10% 90%;
+  --secondary-foreground: 220 15% 15%;
+
+  --muted: 210 10% 94%;
+  --muted-foreground: 220 10% 45%;
+
+  /* Gold Accent - Subtle Luxury */
+  --accent: 35 30% 92%;
+  --accent-foreground: 220 50% 20%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 210 40% 98%;
+
+  --border: 220 10% 90%;
+  --input: 220 10% 90%;
+  --ring: 220 50% 20%;
+
+  --radius: 0.5rem;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased selection:bg-primary/20;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    @apply tracking-tight text-primary;
+  }
+}
+
+/* Custom Scrollbar for a polished feel */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-muted-foreground/20 rounded-full hover:bg-muted-foreground/40 transition-colors;
+}
+
+/* Glassmorphism utility */
+.glass-panel {
+  @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-xl;
+}
+
+.table-row-hover {
+  @apply transition-colors duration-200 hover:bg-muted/50;
+}

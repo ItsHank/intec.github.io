@@ -1,0 +1,367 @@
+Desarrollar una aplicación web full-stack para gestión de inventario y préstamos técnicos con las siguientes características:
+
+Stack obligatorio:
+
+Backend: Node.js + Express
+
+Base de datos: PostgreSQL externa en Supabase
+
+Conexión vía process.env.DATABASE_URL
+
+Sin ORM complejo (usar pg)
+
+Autenticación con JWT
+
+Hash de contraseñas con bcrypt
+
+UI simple, funcional, estética baja-media
+
+Arquitectura limpia y escalable
+
+1. OBJETIVO DEL SISTEMA
+
+Sistema interno para controlar:
+
+Inventario técnico
+
+Préstamos parciales
+
+Devoluciones parciales
+
+Control de stock
+
+Registro de observaciones
+
+Exportación de reportes
+
+Validación por ID de trabajador
+
+2. MODELO DE USUARIO
+
+Solo existen dos roles:
+
+ADMIN
+
+Administra inventario
+
+Crea IDs de trabajadores
+
+Ve reportes
+
+Marca préstamos como “Paz y Salvo”
+
+Supervisa alertas
+
+USER (Cuenta única)
+
+Email: seltecit
+Password: seltectit1234
+
+Este usuario inicia sesión y puede:
+
+Ingresar ID del trabajador
+
+Realizar préstamos
+
+Registrar devoluciones
+
+Ver historial
+
+No hay registro público.
+
+3. TABLAS EN SUPABASE (ESQUEMA SQL)
+system_users
+
+id (uuid, pk)
+
+email (varchar unique)
+
+password_hash (varchar)
+
+role (enum: 'admin','user')
+
+created_at
+
+workers
+
+(IDs creados por admin, del 01 en adelante)
+
+id (varchar pk) → ejemplo: '01'
+
+name (varchar)
+
+position (enum: 'Tecnico','Operario')
+
+created_at
+
+categories
+
+id (uuid pk)
+
+name (varchar)
+
+equipment
+
+id (uuid pk)
+
+name (varchar)
+
+category_id (fk categories)
+
+unit_type (enum: 'unidad','metro')
+
+total_stock (integer)
+
+available_stock (integer)
+
+low_stock_threshold (integer default 2)
+
+created_at
+
+unit_type determina si:
+
+se presta por cantidad entera
+
+o por metros (cables)
+
+loans
+
+id (uuid pk)
+
+worker_id (fk workers)
+
+created_by (fk system_users)
+
+status (enum: 'active','partial','returned','paz_y_salvo')
+
+created_at
+
+closed_at (nullable)
+
+loan_items
+
+IMPORTANTE: debe permitir devoluciones parciales
+
+id (uuid pk)
+
+loan_id (fk loans)
+
+equipment_id (fk equipment)
+
+quantity_requested (numeric)
+
+quantity_returned (numeric default 0)
+
+observation_out (text nullable)
+
+observation_in (text nullable)
+
+status (enum: 'active','partial','returned','used_in_project')
+
+Reglas:
+
+Si quantity_returned < quantity_requested → partial
+
+Si quantity_returned == quantity_requested → returned
+
+Si admin marca como usado en proyecto → used_in_project
+
+Cuando todos los items estén cerrados → loan puede marcarse paz_y_salvo
+
+4. LÓGICA DE NEGOCIO
+Crear préstamo
+
+Flujo:
+
+Usuario inicia sesión.
+
+Ingresa ID del trabajador.
+
+Busca equipo (filtro por categoría + búsqueda).
+
+Visualización en formato tarjetas:
+
+Nombre
+
+Tipo
+
+Stock disponible
+
+Alerta si stock <= low_stock_threshold
+
+Selecciona equipo.
+
+Ingresa:
+
+Cantidad (o metros)
+
+Observación opcional
+
+Confirmar.
+
+Al confirmar:
+
+Validar que quantity <= available_stock
+
+Crear loan
+
+Crear loan_items
+
+Restar available_stock
+
+Estado inicial = active
+
+Devolución parcial
+
+Flujo:
+
+Usuario entra a préstamos activos.
+
+Selecciona préstamo.
+
+Visualiza lista de loan_items.
+
+Para cada item puede:
+
+Ingresar cantidad devuelta
+
+Ingresar observación devolución
+
+Confirmar.
+
+Al confirmar:
+
+Sumar al available_stock solo lo devuelto
+
+Actualizar quantity_returned
+
+Cambiar estado del item:
+
+partial
+
+returned
+
+Si admin decide que restante se usó → status = used_in_project
+
+Si todos los items cerrados → loan puede marcarse paz_y_salvo
+
+No permitir:
+
+Devolver más de lo solicitado.
+
+Modificar préstamos cerrados.
+
+5. REPORTES
+
+El admin puede generar:
+
+Reporte: “Equipo más solicitado”
+
+Consulta SQL agregada:
+
+SUM(quantity_requested) por equipment_id
+
+Ordenado descendente
+
+Exportable a:
+
+CSV
+
+6. DASHBOARD
+
+Mostrar:
+
+Total equipos
+
+Total disponibles
+
+Préstamos activos
+
+Ítems en estado partial
+
+Alertas de stock bajo
+
+7. UI
+
+Sidebar izquierda:
+
+Dashboard
+
+Inventario
+
+Nuevo préstamo
+
+Préstamos activos
+
+Reportes (admin)
+
+Diseño simple
+
+Colores neutros
+
+Tablas claras
+
+Sin animaciones
+
+Responsive básico
+
+8. SEGURIDAD
+
+Validación backend obligatoria
+
+Middleware por rol
+
+No confiar en frontend
+
+Sanitización inputs
+
+Manejo centralizado de errores
+
+9. CONEXIÓN A SUPABASE
+
+Archivo db.js:
+
+const pool = new Pool({
+connectionString: process.env.DATABASE_URL,
+ssl: { rejectUnauthorized: false }
+});
+
+Variables requeridas:
+
+DATABASE_URL=
+JWT_SECRET=
+
+10. ESTRUCTURA
+
+/server
+index.js
+db.js
+routes/
+controllers/
+middleware/
+
+/client
+login.html
+dashboard.html
+inventory.html
+loans.html
+css/
+js/
+
+11. PRIORIDAD DE IMPLEMENTACIÓN
+
+Esquema SQL
+
+Conexión DB
+
+Login + JWT
+
+CRUD equipment
+
+Crear préstamo
+
+Devolución parcial
+
+Reportes
+
+Dashboard
